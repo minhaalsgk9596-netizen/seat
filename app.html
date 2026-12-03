@@ -22,9 +22,11 @@
    - 인터넷이 안 되면 아무 일도 없이 이 파일에 든 코드로 그대로 동작합니다.
    ============================================================ */
 /* document.open()으로 문서를 갈아끼워도 window는 그대로 살아 있다.
-   교체된 새 문서에서는 이 표시를 반드시 지워야 본문 스크립트가 실행된다. */
+   교체된 새 문서에서는 이 표시를 반드시 지워야 본문 스크립트가 실행된다.
+   지우기 전에 "지금 이 문서가 캐시에서 갈아끼워진 문서인지"를 기억해 둔다. */
+var __FROM_CACHE=(window.__SEAT_SWAPPED===true);
 window.__SEAT_SWAPPED=false;
-var APP_VERSION="2026.12.03.3";/*@VERSION@*/
+var APP_VERSION="2026.12.03.4";/*@VERSION@*/
 var UPDATE_BASE="https://minhaalsgk9596-netizen.github.io/seat/";
 var CACHE_KEY="seat_app_cache_v1";
 
@@ -34,6 +36,7 @@ var CACHE_KEY="seat_app_cache_v1";
    직접 적을 때는 최신 버전이 항상 맨 위에 오도록 하세요. ────────── */
 var CHANGELOG=[
 /*@CHANGELOG@*/
+  {v:"2026.12.03.4", d:"2026-12-03", items:["세부 기능 개선"]},
   {v:"2026.12.03.3", d:"2026-12-03", items:["세부 기능 개선"]},
   {v:"2026.12.03.2", d:"2026-12-03", items:["세부 기능 개선"]},
   {v:"2026.12.03.1", d:"2026-12-03", items:["세부 기능 개선"]},
@@ -79,7 +82,9 @@ var EMBEDDED_DATA=null;/*@EMBED@*/
   function cachePut(o){ try{ localStorage.setItem(CACHE_KEY, JSON.stringify(o)); return true; }catch(e){ return false; } }
   function cacheDrop(){ try{ localStorage.removeItem(CACHE_KEY); }catch(e){} }
 
-  var cached=cacheGet();
+  /* 캐시에서 갈아끼워진 문서라면 캐시를 버리거나 다시 교체하지 않고 새 버전 확인만 한다.
+     (예전에는 여기서 캐시를 버려서, 파일을 열 때마다 업데이트 알림이 다시 떴다) */
+  var cached=__FROM_CACHE ? null : cacheGet();
 
   /* 1) 이 파일이 캐시보다 새 코드면(새 배포본을 새로 받은 경우) 낡은 캐시를 버린다 */
   if(cached && !verGT(cached.v, APP_VERSION)) { cacheDrop(); cached=null; }
