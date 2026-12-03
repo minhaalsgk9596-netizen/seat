@@ -24,7 +24,7 @@
 /* document.open()으로 문서를 갈아끼워도 window는 그대로 살아 있다.
    교체된 새 문서에서는 이 표시를 반드시 지워야 본문 스크립트가 실행된다. */
 window.__SEAT_SWAPPED=false;
-var APP_VERSION="2026.12.03.2";/*@VERSION@*/
+var APP_VERSION="2026.12.03.3";/*@VERSION@*/
 var UPDATE_BASE="https://minhaalsgk9596-netizen.github.io/seat/";
 var CACHE_KEY="seat_app_cache_v1";
 
@@ -34,6 +34,7 @@ var CACHE_KEY="seat_app_cache_v1";
    직접 적을 때는 최신 버전이 항상 맨 위에 오도록 하세요. ────────── */
 var CHANGELOG=[
 /*@CHANGELOG@*/
+  {v:"2026.12.03.3", d:"2026-12-03", items:["세부 기능 개선"]},
   {v:"2026.12.03.2", d:"2026-12-03", items:["세부 기능 개선"]},
   {v:"2026.12.03.1", d:"2026-12-03", items:["세부 기능 개선"]},
   {v:"2026.11.30.4", d:"2026-11-30", items:["세부 기능 개선"]},
@@ -499,7 +500,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         <p class="hint">담임용: <b>위 좌석 설정 그대로</b> 선택한 반의 <b>모든 교시</b> 배치표를 한 번에 인쇄합니다.</p>
         <label>인쇄 종류
           <select id="batch-mode">
-            <option value="both">칠판+교탁게시용 (교시당 2장)</option>
+            <option value="split" selected>칠판+교탁게시용 (칠판용 전 교시 → 교탁용 전 교시)</option>
+            <option value="both">칠판+교탁게시용 (교시마다 칠판·교탁 번갈아)</option>
             <option value="board">칠판게시용만</option>
             <option value="podium">교탁게시용만</option>
           </select>
@@ -1978,22 +1980,23 @@ function printClassAll(){
   if(selClass.value===""){ alert("반을 먼저 선택하세요."); return; }
   if(!schedule.length){ alert("시험 시간표가 비어 있습니다."); return; }
   var cls=Number(selClass.value);
-  var mode=($("batch-mode")&&$("batch-mode").value)||"both"; // both | board | podium
+  var mode=($("batch-mode")&&$("batch-mode").value)||"split"; // split | both | board | podium
   var dirL=($("dir-left").value||"").trim(), dirR=($("dir-right").value||"").trim();
   var counts=seatCounts();                        // ★ ④ 좌석 설정에서 정한 줄별 좌석 수 사용
   var cap=counts.reduce(function(a,b){return a+b;},0);
-  var html="", n=0, over=0;
+  var html="", html2="", n=0, over=0;
   schedule.forEach(function(sess){
     var ctx=buildRosterCtx(sess,cls);
     if(!ctx.list.length) return;                 // 해당 반 학생이 없으면 건너뜀
     if(ctx.list.length>over) over=ctx.list.length;
-    if(mode==="both"){ html+=buildSheetCtx(ctx,"board",counts,dirL,dirR)+buildSheetCtx(ctx,"podium",counts,dirL,dirR); }
+    if(mode==="split"){ html+=buildSheetCtx(ctx,"board",counts,dirL,dirR); html2+=buildSheetCtx(ctx,"podium",counts,dirL,dirR); }
+    else if(mode==="both"){ html+=buildSheetCtx(ctx,"board",counts,dirL,dirR)+buildSheetCtx(ctx,"podium",counts,dirL,dirR); }
     else{ html+=buildSheetCtx(ctx,mode,counts,dirL,dirR); }
     n++;
   });
   if(!n){ alert("인쇄할 교시가 없습니다."); return; }
   if(over>cap && !confirm("설정한 좌석 수 "+cap+"석이 응시 인원 "+over+"명보다 적습니다.\n일부 학생이 배치되지 않을 수 있어요. 그래도 인쇄할까요?")) return;
-  $("printarea").innerHTML=html;
+  $("printarea").innerHTML=html+html2;            // split: 칠판게시용 전 교시 뒤에 교탁게시용 전 교시
   window.print();
 }
 
